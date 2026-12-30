@@ -45,10 +45,10 @@ function openDay(key: string) {
   modalOpen.value = true
 }
 
-function dayNumberClass(cell: { inCurrentMonth: boolean; key: string }) {
-  if (!cell.inCurrentMonth) return 'text-slate-300'
-  if (cell.key === todayKey) return 'bg-emerald-600 text-white'
-  return 'text-slate-700'
+function dayNumberClass(cell: { date: Date; key: string }) {
+  if (cell.key === todayKey) return 'bg-emerald-600 font-semibold text-white'
+  const isWeekend = cell.date.getDay() % 6 === 0
+  return isWeekend ? 'text-slate-400' : 'text-slate-900'
 }
 </script>
 
@@ -59,43 +59,45 @@ function dayNumberClass(cell: { inCurrentMonth: boolean; key: string }) {
     <p class="mt-2 text-slate-500">點選任一天，記錄你的運動與心得。</p>
 
     <div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-1">
-          <button type="button" aria-label="上個月" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" @click="shiftMonth(-1)">
+      <div class="flex items-center justify-between px-4 pb-2 pt-4 sm:px-6">
+        <span class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ `${viewYear} 年 ${viewMonth + 1} 月` }}</span>
+        <div class="flex items-center gap-1 text-emerald-600">
+          <button type="button" aria-label="上個月" class="rounded-full p-2 hover:bg-slate-100" @click="shiftMonth(-1)">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
-          <span class="w-28 text-center text-base font-bold text-slate-900 sm:w-32">{{ `${viewYear} 年 ${viewMonth + 1} 月` }}</span>
-          <button type="button" aria-label="下個月" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" @click="shiftMonth(1)">
+          <button type="button" class="rounded-full px-2 py-1.5 text-base hover:bg-slate-100" @click="goToday">
+            今天
+          </button>
+          <button type="button" aria-label="下個月" class="rounded-full p-2 hover:bg-slate-100" @click="shiftMonth(1)">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
         </div>
-        <button type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50" @click="goToday">
-          今天
-        </button>
       </div>
 
-      <div class="grid grid-cols-7 border-b border-slate-100 bg-slate-50 text-center text-xs font-semibold">
+      <div class="grid grid-cols-7 text-center text-[11px] font-semibold sm:text-xs">
         <div
           v-for="(weekday, index) in WEEKDAYS"
           :key="weekday"
-          class="py-2"
-          :class="index >= 5 ? 'text-slate-400' : 'text-slate-500'"
+          class="py-1.5"
+          :class="index >= 5 ? 'text-slate-400' : 'text-slate-900'"
         >
           {{ weekday }}
         </div>
       </div>
 
       <div class="grid grid-cols-7">
+        <!-- 仿 iOS：只有週與週之間的橫線，非當月的格子留白（連橫線都不畫） -->
         <div
           v-for="cell in cells"
           :key="cell.key"
           :aria-disabled="cell.disabled"
-          class="min-h-[92px] overflow-hidden border-b border-r border-slate-100 p-1.5 sm:min-h-[130px] sm:p-2"
-          :class="cell.disabled ? 'cursor-not-allowed bg-slate-50/60' : 'cursor-pointer hover:bg-slate-50'"
+          class="min-h-[92px] overflow-hidden px-0.5 pb-1.5 pt-1 sm:min-h-[130px] sm:px-1"
+          :class="cell.disabled ? '' : 'cursor-pointer border-t border-slate-200 hover:bg-slate-50'"
           @click="!cell.disabled && openDay(cell.key)"
         >
           <span
-            class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold sm:h-7 sm:w-7 sm:text-sm"
+            v-if="cell.inCurrentMonth"
+            class="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-lg sm:h-9 sm:w-9 sm:text-xl"
             :class="dayNumberClass(cell)"
           >
             {{ cell.day }}
@@ -104,15 +106,15 @@ function dayNumberClass(cell: { inCurrentMonth: boolean; key: string }) {
             <div
               v-for="tag in cell.tags"
               :key="tag.id"
-              class="mt-1 truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold sm:text-xs"
+              class="mt-0.5 truncate rounded px-1 py-px text-[11px] font-medium sm:text-xs"
               :style="{ backgroundColor: tag.sport.color, color: readableTextColor(tag.sport.color) }"
             >
               {{ tag.sport.name }}
             </div>
-            <div v-if="cell.hiddenCount" class="mt-0.5 text-[11px] font-semibold text-emerald-600 sm:text-xs">{{ `+${cell.hiddenCount}` }}</div>
+            <div v-if="cell.hiddenCount" class="mt-0.5 px-1 text-[11px] font-medium text-slate-400 sm:text-xs">{{ `+${cell.hiddenCount}` }}</div>
             <template v-if="cell.only">
-              <div class="mt-0.5 truncate text-[11px] text-slate-500">{{ cell.only.category.name }}</div>
-              <div v-if="cell.only.note" class="mt-0.5 hidden truncate text-[11px] text-slate-400 sm:block">{{ cell.only.note }}</div>
+              <div class="mt-0.5 truncate px-1 text-[11px] text-slate-500">{{ cell.only.category.name }}</div>
+              <div v-if="cell.only.note" class="mt-0.5 hidden truncate px-1 text-[11px] text-slate-400 sm:block">{{ cell.only.note }}</div>
             </template>
           </template>
         </div>

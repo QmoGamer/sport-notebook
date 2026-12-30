@@ -1,6 +1,6 @@
 # 運動筆記本（sport-notebook）軟體設計規格書
 
-> 版本：v1.3 規格（2026-10-15），對應程式碼 v0.2.0 之後（統計預設改為本週、本月）；由「群組預約系統（book-play-ball）v0.4.4」規格改寫而來
+> 版本：v1.4 規格（2026-12-28），對應程式碼 v0.2.1 之後（月曆改為 iOS 風格版面）；由「群組預約系統（book-play-ball）v0.4.4」規格改寫而來
 > 讀者：負責從零實作本專案的 AI 開發代理
 
 ## 0. 如何使用這份文件
@@ -860,11 +860,12 @@ export default defineNuxtRouteMiddleware((to) => {
   - 大標「今天動了嗎？」
   - 副標「點選任一天，記錄你的運動與心得。」
 - 月曆卡片（`mt-8 overflow-hidden rounded-2xl border bg-white shadow-sm`）：
-  - **工具列**：
-    - 左側：「上個月」按鈕（`aria-label="上個月"`，左箭頭）、月份文字 `` `${viewYear} 年 ${viewMonth + 1} 月` ``（固定寬度 `w-28 sm:w-32` 置中）、「下個月」按鈕（`aria-label="下個月"`）
-    - 右側：「今天」按鈕，按下後回到今天所在的月份
-  - **星期列**：7 欄，顯示 `WEEKDAYS`（一、二…日）。「六」「日」用 `text-slate-400`，其他用 `text-slate-500`。
-  - **日期格**：`grid grid-cols-7`，每格 `min-h-[92px] sm:min-h-[130px] p-1.5 sm:p-2 border-b border-r border-slate-100`
+  - 版面仿 iOS「行事曆」的月檢視：大字月份標題、數字置中、只有橫線沒有直線、非當月留白。週起點維持週一，主色維持 emerald。
+  - **工具列**（`px-4 pb-2 pt-4 sm:px-6`，沒有底線）：
+    - 左側：月份文字 `` `${viewYear} 年 ${viewMonth + 1} 月` ``（`text-2xl font-bold tracking-tight sm:text-3xl`）
+    - 右側（`text-emerald-600`，按鈕沒有外框）：依序是「上個月」（`aria-label="上個月"`，左箭頭）、「今天」（回到今天所在的月份）、「下個月」（`aria-label="下個月"`，右箭頭）
+  - **星期列**：7 欄置中，沒有底色與底線，顯示 `WEEKDAYS`（一、二…日）。「六」「日」用 `text-slate-400`，其他用 `text-slate-900`。
+  - **日期格**：`grid grid-cols-7`，每格 `min-h-[92px] sm:min-h-[130px] px-0.5 pb-1.5 pt-1 sm:px-1`；當月的格子才有上方橫線 `border-t border-slate-200`
 - 狀態：
   - `todayKey = formatDateKey(new Date())` 在 setup 時計算一次。
   - `viewYear`、`viewMonth` 預設是今天所在的年月。
@@ -876,13 +877,13 @@ export default defineNuxtRouteMiddleware((to) => {
   - `only`：剛好 1 筆時是 `{ category: resolveCategory(...), note }`，否則 null
   - `disabled = !inCurrentMonth`（**過去、今天、未來都可以點**，只有非當月不能點）
 - 每一格：
-  - `:aria-disabled="cell.disabled"`；disabled 時 `cursor-not-allowed bg-slate-50/60`，否則 `cursor-pointer hover:bg-slate-50`
+  - `:aria-disabled="cell.disabled"`；disabled 時整格留白（不顯示數字、不畫橫線），否則 `cursor-pointer border-t border-slate-200 hover:bg-slate-50`
   - 點擊：`!cell.disabled && openDay(cell.key)`
-  - 日期數字（圓形 `h-6 w-6 sm:h-7 sm:w-7`）的顏色：非當月 → `text-slate-300`；今天 → `bg-emerald-600 text-white`；其他 → `text-slate-700`
+  - 日期數字只在當月顯示（置中圓形 `mx-auto h-8 w-8 text-lg sm:h-9 sm:w-9 sm:text-xl`），顏色：今天 → `bg-emerald-600 font-semibold text-white`；週六、週日 → `text-slate-400`；其他 → `text-slate-900`
   - 有紀錄而且是當月時，在數字下方依序顯示：
-    1. 每個 `tag` 一個運動標籤（依建立先後）：`mt-1 truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold sm:text-xs`，inline style `{ backgroundColor: sport.color, color: readableTextColor(sport.color) }`，文字是 `sport.name`
-    2. `hiddenCount > 0` 時：`mt-0.5 text-[11px] font-semibold text-emerald-600 sm:text-xs`，文字 `` `+${hiddenCount}` ``（例如「+2」）
-    3. **只在當天剛好 1 筆時**才顯示類型（`mt-0.5 truncate text-[11px] text-slate-500`）與筆記（`note` 不是空字串才顯示，`mt-0.5 hidden truncate text-[11px] text-slate-400 sm:block`），避免格子太擠
+    1. 每個 `tag` 一個運動標籤（依建立先後）：`mt-0.5 truncate rounded px-1 py-px text-[11px] font-medium sm:text-xs`，inline style `{ backgroundColor: sport.color, color: readableTextColor(sport.color) }`，文字是 `sport.name`
+    2. `hiddenCount > 0` 時：`mt-0.5 px-1 text-[11px] font-medium text-slate-400 sm:text-xs`，文字 `` `+${hiddenCount}` ``（例如「+2」）
+    3. **只在當天剛好 1 筆時**才顯示類型（`mt-0.5 truncate px-1 text-[11px] text-slate-500`）與筆記（`note` 不是空字串才顯示，`mt-0.5 hidden truncate px-1 text-[11px] text-slate-400 sm:block`），避免格子太擠
 - `openDay(key)`：設定 `activeDateKey = key`、`modalOpen = true`。
 - 頁面底部放 `<LogModal v-model="modalOpen" :date-key="activeDateKey" />`。
 
@@ -920,7 +921,7 @@ Props：`{ modelValue: boolean; dateKey: string | null }`；emits：`'update:mod
 **列表畫面**（`mt-5`）：
 - 沒有紀錄時：置中小字「這天還沒有紀錄」（`py-6 text-sm text-slate-400`）。
 - 有紀錄時：`ul.max-h-72.divide-y.overflow-y-auto`，每列 `li[data-log-item]`（`flex items-center gap-2`）：
-  - 左側整塊是按鈕（點擊 → `openForm(log.id)`）：第一行是運動標籤（同月曆樣式，`text-xs`）加類型名稱（`text-sm text-slate-500`）；有筆記時第二行顯示筆記（`truncate text-sm text-slate-400`）
+  - 左側整塊是按鈕（點擊 → `openForm(log.id)`）：第一行是運動標籤（`rounded-md px-1.5 py-0.5 text-xs font-semibold`，顏色算法同月曆）加類型名稱（`text-sm text-slate-500`）；有筆記時第二行顯示筆記（`truncate text-sm text-slate-400`）
   - 右側刪除按鈕：垃圾桶圖示，`aria-label="刪除這筆紀錄"`，`text-slate-400 hover:bg-red-50 hover:text-red-500`；這一列正在刪除時換成 `<AppSpinner />`
   - `busy` 時所有列的按鈕都 disabled
 - 列表下方滿寬虛線按鈕「＋ 新增一筆紀錄」（`border border-dashed border-emerald-300 text-emerald-600`，`＋` 是全形）→ `openForm(null)`；`busy` 時 disabled。
@@ -1057,7 +1058,7 @@ Props：`{ kind: 'sport' | 'category' }`。依 kind 對應 `useCatalog` 的 spor
 **紀錄列表**（「紀錄列表」標題，加上 `` `共 ${entries.length} 筆` ``）：
 - 依日期分組，每個日期一列（`button`，加上 `data-day-row`，點擊打開該天的 `LogModal` 列表）：
   - 左側日期區塊（寬 `w-14` 置中）：大字是日期補零兩位（例如 `05`），小字是 `` `${month}月・週${weekdayLabel(date)}` ``（例如「10月・週一」；`・` 是全形中點 U+30FB，月份不補零）
-  - 右側（`space-y-2`）：當天每一筆紀錄一個區塊（加上 `data-log-row`，依建立先後）：運動標籤（同月曆的樣式）加上類型名稱；下一行是筆記，`line-clamp-2 text-sm text-slate-500`，沒有筆記時不顯示
+  - 右側（`space-y-2`）：當天每一筆紀錄一個區塊（加上 `data-log-row`，依建立先後）：運動標籤（`truncate rounded-md px-1.5 py-0.5 text-xs font-semibold`，顏色算法同月曆）加上類型名稱；下一行是筆記，`line-clamp-2 text-sm text-slate-500`，沒有筆記時不顯示
 - 空清單：「這段期間沒有符合條件的紀錄」。
 - 頁面底部放 `<LogModal v-model="modalOpen" :date-key="activeDateKey" />`。在 modal 裡修改或刪除後，統計會由 onSnapshot 即時更新。
 
@@ -1453,6 +1454,7 @@ afterEach(() => {
 - 未登入打開需要登入的頁面會被導到登入頁：`push('/stats')` → `/login?redirect=/stats`（同上，避免目標和目前路由相同）
 - 預設顯示「2026 年 10 月」；星期列第一個是「一」
 - 14 日（過去）、15 日（今天）、20 日（未來）都是 `aria-disabled="false"`；9 月補上的格子是 `"true"`；15 日的數字有 `bg-emerald-600`
+- 非當月的 4 格沒有文字；16 日（週五）的數字是 `text-slate-900`，17、18 日（週末）是 `text-slate-400`
 - 有一筆紀錄的格子顯示運動名稱（背景色是運動顏色）、類型、筆記
 - 同一天 4 筆：只顯示前 2 個運動標籤與「+2」，不顯示類型與筆記；剛好 2 筆時不顯示「+」
 - 掛載後才 seed 紀錄，格子會即時出現
@@ -1543,7 +1545,7 @@ afterEach(() => {
 
 ### 測試
 
-- [ ] `npm test` 全部通過，連續跑 3 次都穩定（目前是 137 個：`test/unit` 71 個〔utils 38、composables 33〕，`test/integration` 66 個）
+- [ ] `npm test` 全部通過，連續跑 3 次都穩定（目前是 138 個：`test/unit` 71 個〔utils 38、composables 33〕，`test/integration` 67 個）
 - [ ] 跑測試時沒有任何 Firebase 網路請求，也沒有 Vitest 的 unhandled error
 - [ ] 反向驗證，以下任一項故意改壞都要讓測試失敗：
   - `removeItem` 改寫紀錄時用 `log.date` 而不是 `log.id`

@@ -41,6 +41,17 @@ describe('月曆', () => {
     expect(dayCell(wrapper, 15).find('.bg-emerald-600').exists()).toBe(true)
   })
 
+  it('非當月的格子留白，週末數字用淡色', async () => {
+    await registerAs()
+    const wrapper = await mountCalendar()
+    const cells = wrapper.findAll('[aria-disabled="true"]')
+    expect(cells).toHaveLength(4)
+    expect(cells.every(c => c.text() === '')).toBe(true)
+    expect(dayCell(wrapper, 16).find('span').classes()).toContain('text-slate-900')
+    expect(dayCell(wrapper, 17).find('span').classes()).toContain('text-slate-400')
+    expect(dayCell(wrapper, 18).find('span').classes()).toContain('text-slate-400')
+  })
+
   it('有紀錄的格子顯示運動（運動顏色）、類型與筆記', async () => {
     const user = await registerAs()
     const { sportId, categoryId } = catalogIds()
